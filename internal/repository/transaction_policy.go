@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
-	"photonforge-calibration/internal/clock"
 )
 
 type TransactionPolicy struct {
@@ -45,8 +44,10 @@ func (p *Postgres) RunWithPolicy(ctx context.Context, policy TransactionPolicy, 
 		if !retryableTransactionError(err) || attempt == policy.RetryAttempts {
 			return err
 		}
-		if err := clock.SleepContext(ctx, time.Second); err != nil {
-			return err
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(time.Duration(attempt) * 10 * time.Millisecond):
 		}
 	}
 	return fmt.Errorf("transaction policy exhausted")
