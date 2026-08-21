@@ -31,6 +31,9 @@ func (p *Postgres) RunWithPolicy(ctx context.Context, policy TransactionPolicy, 
 		return err
 	}
 	for attempt := 1; attempt <= policy.RetryAttempts; attempt++ {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		transactionCtx, cancel := context.WithTimeout(ctx, policy.Timeout)
 		var err error
 		if policy.Serializable {

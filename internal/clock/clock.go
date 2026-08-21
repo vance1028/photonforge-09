@@ -24,10 +24,16 @@ func InWindow(now, start, end time.Time) bool {
 
 func DeadlinePassed(now, deadline time.Time) bool { return now.UTC().After(deadline.UTC()) }
 
-func SleepContext(_ context.Context, delay time.Duration) error {
+func SleepContext(ctx context.Context, delay time.Duration) error {
 	if delay <= 0 {
 		return nil
 	}
-	time.Sleep(delay)
-	return nil
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
+	}
 }
